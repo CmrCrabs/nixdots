@@ -59,7 +59,7 @@ in {
           alt-a = "layout tiles accordion";
           alt-b = "layout horizontal vertical";
           alt-m = "macos-native-fullscreen";
-          alt-e = "exec-and-forget ${pkgs.emacs}/bin/emacsclient -s /tmp/emacs501/server -c -a \"\" -F '((width . 100) (height . 50))'";
+          # alt-e = "exec-and-forget ${pkgs.emacs-31}/bin/emacs";
 
           alt-shift-s = "exec-and-forget screencapture -i -c";
         };
@@ -74,8 +74,12 @@ in {
         };
         on-window-detected = [
           {
-            "if".app-id = "org.mozilla.firefox";
+            "if".app-id = "org.gnu.Emacs";
             run = "move-node-to-workspace 1";
+          }
+          {
+            "if".app-id = "org.mozilla.firefox";
+            run = "move-node-to-workspace 3";
           }
           {
             "if".app-id = "org.kicad-pcb";
@@ -83,7 +87,7 @@ in {
           }
           {
             "if".app-id = "md.obsidian";
-            run = "move-node-to-workspace 4";
+            run = "move-node-to-workspace 3";
           }
           {
             "if".app-id = "com.hnc.Discord";
@@ -91,19 +95,15 @@ in {
           }
           {
             "if".app-id = "com.spotify.client";
-            run = "move-node-to-workspace 5";
-          }
-          {
-            "if".app-id = "com.mitchellh.ghostty";
-            run = "move-node-to-workspace 6";
+            run = "move-node-to-workspace 4";
           }
           {
             "if".app-id = "com.codeweavers.CrossOver";
-            run = "move-node-to-workspace 9";
+            run = "move-node-to-workspace 6";
           }
           {
             "if".app-id = "com.valve.steam";
-            run = "move-node-to-workspace 9";
+            run = "move-node-to-workspace 6";
           }
         ];
       };

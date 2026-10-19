@@ -11,6 +11,21 @@
     ./../../modules/nix/syncthing.nix
   ];
 
+  environment.systemPackages = [
+    # pkgs.emacs-31
+    (pkgs.emacs-31.overrideAttrs (oldAttrs: {
+      patches = builtins.filter
+        (p: 
+          let 
+            pName = if pkgs.lib.isDerivation p then p.name else p;
+          in 
+            !(pkgs.lib.hasSuffix "CVE-2024-53920.patch" pName) &&
+            !(pkgs.lib.hasSuffix "CVE-2026-108976.patch" pName)
+        )
+        (oldAttrs.patches or []);
+    }))
+  ];
+
   users.users.zayaanazam = {
     home = "/Users/zayaanazam/";
     name = "zayaanazam";

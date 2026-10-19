@@ -6,7 +6,6 @@
     home.packages = with pkgs; [
       # c
       cmake
-      gnumake
       ninja
 
       # general

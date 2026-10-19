@@ -7,11 +7,7 @@
 Credits To:
 - Nicolas Rougier : https://github.com/rougier/dotemacs/
 - Henrik Lissner  : https://github.com/doomemacs/doomemacs
-- SystemCrafters  : https://www.youtube.com/playlist?list=PLEoMzSkcN8oPH1au7H6B7bBJ4ZO7BXjSZ
-
-Tags Used:
-- :HACK: temp code bad
-- :GUI: required gui emacs
+- SystemCrafters  : https://www.youtube.com/playlist?list=PLEoMzS:GUI: required gui emacs
 - :PHONE_DISABLED: disable on phone
 - :FUTURE: unfinished, tbd
 - :OTHER: tangles to a different file
@@ -44,7 +40,8 @@ to suppress emacs-30 warnings
 (setq zf/pkm-file-path (if (zf/termux-x11-p)
                            "/data/data/com.termux/files/home/storage/shared/SYNCTHING-2026"
                          "/Users/zayaanazam/Library/CloudStorage/ProtonDrive-zf.azam@proton.me-folder/pkms")
-      zf/curr-academic-path (expand-file-name "academic/Y2" zf/pkm-file-path))
+      zf/curr-academic-path (expand-file-name "academic/Y2" zf/pkm-file-path)
+      zf/academic-notes-path (expand-file-name "academic" zf/pkm-file-path))
 
 (setq zf/tabs-file-path (concat zf/pkm-file-path "/pkm/staging/emplace/tabs.org"))
 
@@ -158,7 +155,12 @@ for automatic cleanup
   (diminish 'org-indent-mode)
   (diminish 'eldoc-mode))
 #+end_src
-
+** Early Execution
+#+begin_src emacs-lisp :tangle ~/.emacs.d/init.el
+(unless (package-installed-p 'org-mode)
+  (package-vc-install '(org-mode :url "https://code.tecosaur.net/tec/org-mode" :branch "dev")))
+(use-package org :load-path "~/.emacs.d/elpa/org-mode/lisp/")
+#+end_src
 ** Keybinding Implements
 *** evil
 #+begin_src emacs-lisp :tangle ~/.emacs.d/init.el
@@ -618,8 +620,7 @@ ref: https://karthinks.com/software/emacs-window-management-almanac/
 (use-package corfu
   :diminish corfu-mode
   :init (global-corfu-mode)
-  :hook ((corfu-mode . corfu-popupinfo-mode)
-         (org-mode . (lambda () (corfu-mode -1))))
+  :hook ((corfu-mode . corfu-popupinfo-mode))
   :bind (:map corfu-map
 		          ("RET" . nil)
 		          ("C-j" . corfu-next)
@@ -735,6 +736,10 @@ ref: https://karthinks.com/software/emacs-window-management-almanac/
                                    "--print-width" "110")))
 #+end_src
 
+*** mips
+#+begin_src emacs-lisp :tangle (if (not (zf/termux-x11-p)) "~/.emacs.d/init.el" "no")
+#+end_src
+
 * PKM
 ** Org Setup :HACK:
 #+begin_src emacs-lisp :tangle ~/.emacs.d/init.el
@@ -744,7 +749,6 @@ ref: https://karthinks.com/software/emacs-window-management-almanac/
       org-log-done 'time
       org-log-into-drawer "LOGBOOK"
       org-deadline-warning-days 0
-      org-element-use-cache nil
       org-ellipsis "..."
       org-auto-align-tags nil)
 
@@ -753,7 +757,8 @@ ref: https://karthinks.com/software/emacs-window-management-almanac/
 (add-hook 'org-mode-hook
           (lambda ()
             (org-indent-mode 1)
-            (visual-line-mode 1)))
+            (visual-line-mode 1)
+            (electric-pair-local-mode -1)))
 
 (evil-define-key 'normal 'global (kbd "RET") 'org-toggle-checkbox)
 
@@ -1024,7 +1029,7 @@ daily notes
       graph-fa2-simulation-frames 240 ;;240
       graph-fa2-framerate 120 ;;120
       graph-fa2-attraction-threshold 1
-      graph-fa2-repulsion-threshold 1 
+      graph-fa2-repulsion-threshold 1
       graph-fa2-surface-radius 1
       graph-fa2-horizon-threshold 999999)
 
@@ -1039,9 +1044,9 @@ daily notes
   "Generate and display a ForceAtlas2 graph."
   (interactive)
   (let* ((buf (get-buffer-create "*graph-view*"))
-         (files (directory-files-recursively (concat zf/curr-academic-path "/..") "\\.md\\'"))
+         (files (directory-files-recursively zf/academic-notes-path "\\.org\\'"))
          (file-ids (mapcar (lambda (file)
-                             (replace-regexp-in-string (regexp-quote zf/curr-academic-path) "" file t t))
+                             (replace-regexp-in-string (regexp-quote zf/academic-notes-path) "" file t t))
                            files))
 
          (id-base-table (let ((table (make-hash-table :test 'equal)))
@@ -1071,6 +1076,7 @@ daily notes
     (pop-to-buffer buf)
     (when (fboundp 'evil-emacs-state)
       (evil-insert-state))
+    (message "%s" "done")
     (graph-fa2-start buf nodes edges :cache-dir (expand-file-name "~/.emacs.d/graph-fa2-cache"))))
 
 (zf/leader
@@ -1180,30 +1186,188 @@ daily notes
 
 #+end_src
 ** Academia
+*** Latex
+**** previewing
+#+begin_src emacs-lisp :tangle (if (not (zf/termux-x11-p)) "~/.emacs.d/init.el" "no")
+(plist-put org-latex-preview-appearance-options
+           :page-width 0.8)
+(plist-put org-latex-preview-appearance-options
+           :zoom 1.4)
+(setq org-latex-preview-process-default 'dvisvgm
+      org-latex-packages-alist '(("" "tikz" t)
+                                 ("" "circuitikz" t))
+      org-latex-preview-ltxpng-directory (concat temporary-file-directory "ltximg/")
+      org-latex-preview-mode-display-live t
+      org-latex-preview-mode-update-delay 0.25
+      org-export-with-broken-links t)
+
+(add-hook 'org-mode-hook (lambda ()
+                           (interactive)
+                           (org-latex-preview 'buffer)))
+
+(add-hook 'org-mode-hook 'org-latex-preview-mode)
+
+(zf/leader
+  "ol"  '(:ignore t :wk "latex")
+  "olp" '((lambda () (interactive)(org-latex-preview 'buffer)) :wk "preview buffer")
+  "olc" '((lambda () (interactive)(org-latex-preview 'clear-buffer)) :wk "clear buffer"))
+
+(use-package auctex) ;; laas dependency
+#+end_src
+**** snippets
+#+begin_src emacs-lisp :tangle (if (not (zf/termux-x11-p)) "~/.emacs.d/init.el" "no")
+(use-package aas
+  :hook (org-mode . aas-activate-for-major-mode)
+  :config
+  (aas-set-snippets 'org-mode
+    "$i" (lambda () ;; inline
+           (interactive)
+           (insert "\\(  \\)")
+           (backward-char 3))
+    "$e" (lambda () ;; equation
+           (interactive)
+           (insert "\\begin{equation}  \\end{equation}")
+           (backward-char 15))
+    "$a" (lambda () ;; aligned block
+           (interactive)
+           (insert "\\begin{align}\n\n\end{align}")
+           (forward-line -1))
+    "$t" (lambda () ;; tikz diagram
+           (interactive)
+           (insert "\\begin{document}\n\\begin{circuitikz}[european, voltage shift=0.5] \n\n\\end{circuitikz}\n\\end{document}")
+           (forward-line -2))))
+
+(use-package laas
+  :hook (org-mode . laas-mode))
+
+;;(defun zf/aas-frac ()
+;;  (interactive)
+;;  (delete-char -2)
+;;  (insert "\\frac{}{}")
+;;  (search-backward "{}")
+;;  (forward-char 1))
+;;
+;;(defun zf/aas-wrap-prev ())
+
+#+end_src
+*** Link Following
+#+begin_src emacs-lisp :tangle (if (not (zf/termux-x11-p)) "~/.emacs.d/init.el" "no")
+(defun zf/follow-wikilink ()
+  "Open file referenced by wiklink."
+  (interactive)
+  (let* ((context (org-element-context))
+         (name (when (eq (org-element-type context) 'link)
+                 (org-element-property :path context))))
+    (if name
+        (let* ((filename (concat name ".org"))
+               (dir zf/academic-notes-path)
+               (file (car (directory-files-recursively
+                           dir
+                           (concat "^" (regexp-quote filename) "$")))))
+          (if file
+              (find-file file)
+            (user-error "No file found")))
+      (user-error "Malformed link"))))
+
+(defvar zf/wikilink--cache nil
+  "Cached wikilink candidates.")
+
+(defun zf/wikilink-candidates ()
+  "Get all possible wikilink candidates."
+  (let ((files (directory-files-recursively zf/academic-notes-path "\\.org\\'")))
+    (mapcar (lambda (file)
+              (file-name-sans-extension
+               (file-name-nondirectory file)))
+            files)))
+
+(defun zf/refresh-wikilink-cache ()
+  "Refresh wikilink cache."
+  (let ((files (directory-files-recursively zf/academic-notes-path "\\.org\\'")))
+    (setq zf/wikilink--cache (mapcar (lambda (file)
+                                       (file-name-sans-extension
+                                        (file-name-nondirectory file)))
+                                     files))))
+
+(defun zf/wikilink-candidates ()
+  (unless zf/wikilink--cache
+    (zf/refresh-wikilink-cache))
+  zf/wikilink--cache)
+
+(defun zf/wikilink-capf ()
+  "Complete wikilinks in org-mode, Obsidian-style."
+  (when (derived-mode-p 'org-mode)
+    (let* ((end (point))
+           (start (save-excursion
+                    (search-backward "[[" (line-beginning-position) t)
+                    (+ (point) 2))))
+      (when start
+        (list start end (zf/wikilink-candidates)
+              :exclusive 'no
+              :annotation-function (lambda (_) " Wiki")
+              :exit-function (lambda (candidate status)
+                               (when (eq status 'finished)
+                                 (insert "]] "))))))))
+
+(add-hook 'org-mode-hook
+          (lambda ()
+            (add-hook 'completion-at-point-functions
+                      #'zf/wikilink-capf nil t)))
+
+(defvar zf/academic-note--title nil
+  "Currently captured note's title.")
+
+(defvar zf/academic-note--code nil
+  "Currently captured note's course code.")
+
+(defun zf/academic-note-get-file ()
+  "Gets note title once so can be reused."
+  (setq zf/academic-note--title (read-string "title: "))
+  (setq zf/academic-note--code (read-string "code: "))
+  (concat
+   zf/curr-academic-path
+   "/" (upcase zf/academic-note--code) "/notes/"
+   zf/academic-note--title ".org"))
+
+(add-to-list 'org-capture-templates
+             '("N" "Academic Note" plain
+               (file zf/academic-note-get-file)
+               "#+FILETAGS: :NOTE:%(upcase zf/academic-note--code):\n\n* %(identity zf/academic-note--title)\n\n%?"
+               :immediate-finish t
+               :jump-to-captured t))
+#+end_src
+*** Markdown
+#+begin_src emacs-lisp :tangle (if (not (zf/termux-x11-p)) "~/.emacs.d/init.el" "no")
+(use-package markdown-mode)
+#+end_src
+*** PDF/EPUB Viewing
+
+#+begin_src emacs-lisp :tangle (if (not (zf/termux-x11-p)) "~/.emacs.d/init.el" "no")
+(use-package reader
+  :vc (:url "https://codeberg.org/MonadicSheep/emacs-reader  ")
+  :config
+  ;; cannot set keybinds as post command hook is broken
+  ;;(evil-set-initial-state 'reader-mode 'normal)
+  (add-hook 'reader-mode-hook (lambda ()
+                                (reader-fit-to-width)))
+  (zf/leader
+    "r" '(:ignore t :wk "reader")
+    "rp" '(reader-previous-page :wk "scale width")
+    "rn" '(reader-next-page :wk "scale width")
+    "rw" '(reader-fit-to-width :wk "scale width")
+    "rh" '(reader-fit-to-height :wk "scale width")))
+
+#+end_src
 *** Latex + Pdf + md :UNFINISHED:PHONE_DISABLED:
 yasnippets, also add typst
 
 #+begin_src emacs-lisp :tangle (if (not (zf/termux-x11-p)) "~/.emacs.d/init.el" "no")
-(use-package pdf-tools
-  :config
-  (pdf-tools-install)
-  (setq-default pdf-view-display-size 'fit-page)
-  (add-hook 'pdf-view-mode-hook #'auto-revert-mode)
-  (add-hook 'pdf-view-mode-hook
-            (lambda () (display-line-numbers-mode -1))))
-(use-package auctex
-  :defer t
-  :config
-  (setq TeX-auto-save t
-        TeX-parse-self t
-        TeX-save-query nil)
-  (add-hook 'LaTeX-mode-hook
-            (lambda ()
-              (setq TeX-command-default "LaTeX")
-              (add-hook 'after-save-hook
-                        (lambda ()
-                          (TeX-command "LaTeX" #'TeX-master-file -1))
-                        nil t))))
+;;(use-package pdf-tools
+;;  :config
+;;  (pdf-tools-install)
+;;  (setq-default pdf-view-display-size 'fit-page)
+;;  (add-hook 'pdf-view-mode-hook #'auto-revert-mode)
+;;  (add-hook 'pdf-view-mode-hook
+;;            (lambda () (display-line-numbers-mode -1))))
 
 (use-package markdown-mode)
 #+end_src
@@ -1211,6 +1375,7 @@ yasnippets, also add typst
 ** Iconography
 #+begin_src emacs-lisp :tangle ~/.emacs.d/init.el
 (use-package nerd-icons)
+
 #+end_src
 
 ** Modeline :HACK:
@@ -1234,29 +1399,34 @@ FUTURE: keybinds, color formats
 #+begin_src emacs-lisp :tangle ~/.emacs.d/init.el
 (use-package nerd-icons)
 
-(use-package doom-themes
+;;(use-package doom-themes
+;;  :config
+;;  (setcdr (assoc 'gnus-group-news-low-empty doom-themes-base-faces)
+;;	        '(:inherit 'gnus-group-mail-1-empty :weight 'normal))
+;;  (setq evil-default-cursor       '("#ee6a50" box)
+;;        evil-normal-state-cursor  '("#ee6a50" box)
+;;        evil-insert-state-cursor  '("#ee6a50" (bar . 2))
+;;        evil-visual-state-cursor  '("#ee6a50" hbar)
+;;        evil-motion-state-cursor  '("#ee6a50" box)
+;;        evil-emacs-state-cursor   '("#ee6a50" box))
+;;  (doom-themes-org-config))
+;;
+;;(load-theme 'doom-sourcerer t)
+
+(use-package modus-themes)
+
+(use-package foxglove-themes
+  :vc (:url "https://gitlab.com/vegasharmon/foxglove-themes")
   :config
-  (setcdr (assoc 'gnus-group-news-low-empty doom-themes-base-faces)
-	        '(:inherit 'gnus-group-mail-1-empty :weight 'normal))
-  (setq evil-default-cursor       '("#ee6a50" box)
-        evil-normal-state-cursor  '("#ee6a50" box)
-        evil-insert-state-cursor  '("#ee6a50" (bar . 2))
-        evil-visual-state-cursor  '("#ee6a50" hbar)
-        evil-motion-state-cursor  '("#ee6a50" box) 
-        evil-emacs-state-cursor   '("#ee6a50" box))
-  (doom-themes-org-config))
+  (setq modus-themes-disable-other-themes t)
+  (setq org-fontify-whole-heading-line t
+        org-fontify-quote-and-verse-blocks t)
+  (load-theme 'foxglove :no-confirm))
 
-(load-theme 'doom-sourcerer t)
-;;(load-theme 'doom-solarized-light t)
-
-;;(use-package rainbow-mode
-;;  :diminish rainbow-mode
-;;  :hook org-mode prog-mode)
 (use-package prism
   :vc (:url "https://github.com/alphapapa/prism.el")
   :diminish prism-mode
   :hook (emacs-lisp-mode . prism-mode))
-
 
 #+end_src
 
@@ -1323,36 +1493,37 @@ FUTURE: keybinds, color formats
 
 ** Usability Improvements
 #+begin_src emacs-lisp :tangle ~/.emacs.d/init.el
-(use-package solaire-mode
-  :config
-  (solaire-global-mode +1))
+;;(use-package solaire-mode
+;;  :config
+;;  (solaire-global-mode +1))
 
-(use-package beacon
-  :diminish beacon-mode
-  :config
-  (setq beacon-blink-when-point-moves-vertically 5
-        beacon-blink-when-focused t
-        beacon-blink-when-window-changes t
-        beacon-blink-when-buffer-changes t
-        beacon-size 20
-        beacon-blink-delay 0.25
-        beacon-blink-duration 0.25)
-  (beacon-mode))
+;;(use-package beacon
+;;  :diminish beacon-mode
+;;  :config
+;;  (setq beacon-blink-when-point-moves-vertically 5
+;;        beacon-blink-when-focused t
+;;        beacon-blink-when-window-changes t
+;;        beacon-blink-when-buffer-changes t
+;;        beacon-size 20
+;;        beacon-blink-delay 0.25
+;;        beacon-blink-duration 0.25)
+;;  (beacon-mode))
 
 (use-package rainbow-delimiters
   :hook (prog-mode . rainbow-delimiters-mode))
 #+end_src
 ** Org 
 #+begin_src emacs-lisp :tangle ~/.emacs.d/init.el
-(use-package visual-fill-column
-  :diminish visual-fill-column-mode
-  :hook
-  (org-mode . visual-fill-column-mode)
-  (poly-org-mode . visual-fill-column-mode)
-  (emacs-lisp-mode . visual-fill-column-mode)
-  :config
-  (setq-default visual-fill-column-width 150
-                visual-fill-column-center-text t))
+;;(use-package visual-fill-column
+;;  :diminish visual-fill-column-mode
+;;  :hook
+;;  (org-mode . visual-fill-column-mode)
+;;  (poly-org-mode . visual-fill-column-mode)
+;;  (emacs-lisp-mode . visual-fill-column-mode)
+;;  :config
+;;  (setq-default visual-fill-column-width 150
+;;                visual-fill-column-center-text t))
+
 
 (use-package hl-todo
   :diminish hl-todo-mode

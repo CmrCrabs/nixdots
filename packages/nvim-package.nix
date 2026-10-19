@@ -19,10 +19,7 @@ let
     ## deps
     ripgrep
 
-    texlive.scheme-medium
-    texlive.transparent
-    texlive.latexmk
-
+    texliveMedium
   ];
 
   tempDir = pkgs.runCommand "iniFolder" {} ''

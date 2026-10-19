@@ -5,7 +5,7 @@
     ./emacs
   ];
 
-  config.nvim.enable = lib.mkDefault true;
+  config.nvim.enable = lib.mkDefault false;
   config.emacs.enable = lib.mkDefault false;
 }
 

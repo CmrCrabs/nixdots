@@ -27,6 +27,41 @@ in {
       fastfetch
       yazi
       btop
+
+    ## lsps
+    lua-language-server
+    typescript-language-server
+    #rust-analyzer
+    vimPlugins.omnisharp-extended-lsp-nvim
+    nixd
+    tinymist
+    haskell-language-server
+    jdt-language-server
+
+    ## formatters
+    alejandra
+    stylua
+
+    ## deps
+    ripgrep
+
+    (texliveMedium.withPackages (ps: [
+      ps.preview
+      ps.mylatexformat
+      ps.circuitikz
+    ])) #latex preview org
+
+      fd # SPC ff
+
+      glibtool # vterm?
+
+      coreutils-prefixed # dired (gls)
+
+      # mupdf #emacs-reader
+      gcc
+      gnumake
+
+
     ];
 
     programs.fish = {

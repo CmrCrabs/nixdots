@@ -5,12 +5,16 @@
     enable = true;
     user = "zayaanazam";
     
-    taps = {
-      "homebrew/homebrew-core" = inputs.homebrew-core;
-      "homebrew/homebrew-cask" = inputs.homebrew-cask;
-      "d12frosted/homebrew-emacs-plus" = inputs.emacs-plus;
-    };
-    mutableTaps = false;
+    # taps = {
+    #   # "homebrew/homebrew-core" = inputs.homebrew-core;
+    #   # "homebrew/homebrew-cask" = inputs.homebrew-cask;
+    #   #"d12frosted/homebrew-emacs-plus" = inputs.emacs-plus;
+    # };
+
+    #trust = {
+    #  taps = ["d12frosted/emacs-plus" ];
+    #};
+    mutableTaps = true;
   };
 
   # homebrew
@@ -18,19 +22,15 @@
     enable = true;
     taps = builtins.attrNames config.nix-homebrew.taps;
     brews = [
-      "mole"
-      "emacs-plus@31"
-      "libvterm"
-      "libtool"
+    #  "emacs-plus@31"
+    #  "libtool"
+    #  "libvterm"
+    "mupdf"
     ];
     casks = [
-      "audacity"
       "kicad"
       "discord"
       "flux-app"
-      "AlDente"
-      "Spotify"
-      "music-presence"
       "protonvpn"
       "caffeine"
     ];

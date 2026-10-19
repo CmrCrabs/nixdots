@@ -11,6 +11,7 @@
     nix-darwin.url = "github:nix-darwin/nix-darwin/master";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
     mac-app-util.url = "github:hraban/mac-app-util";
+
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
     homebrew-core = {
       url = "github:homebrew/homebrew-core";
@@ -20,11 +21,9 @@
       url = "github:homebrew/homebrew-cask";
       flake = false;
     };
-    emacs-plus = {
-      url = "github:d12frosted/homebrew-emacs-plus";
-      flake = false;
-    };
-    neovim-nightly.url = "github:nix-community/neovim-nightly-overlay";
+
+    nix-darwin-emacs.url = "github:nix-giant/nix-darwin-emacs";
+    nix-darwin-emacs.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs = {
@@ -37,19 +36,10 @@
     system: let
       pkgs = import nixpkgs {
         inherit system;
-        overlays = [
-          inputs.neovim-nightly.overlays.default
-        ];
       };
-      nightly-neovim = inputs.neovim-nightly.packages.${system}.default;
-
-      mkNvim = import ./packages/nvim-package.nix {inherit pkgs self nightly-neovim;};
-      #mkEmacs = import ./packages/emacs-package.nix {inherit pkgs self;};
       mkTmux = import ./packages/tmux-package.nix {inherit pkgs self;};
     in {
-      packages.nvim = mkNvim;
       packages.tmux = mkTmux;
-      #packages.emacs = mkEmacs;
     }
   )
   // {
@@ -59,9 +49,11 @@
         ./hosts/osx/configuration.nix
         inputs.mac-app-util.darwinModules.default
         inputs.home-manager.darwinModules.home-manager
-        # {
-        #   nixpkgs.overlays = [ inputs.darwin-emacs.overlays.emacs ];
-        # }
+        inputs.nix-homebrew.darwinModules.nix-homebrew
+        {
+          nixpkgs.overlays = [ inputs.nix-darwin-emacs.overlays.emacs ];
+        }
+        # 
         {
           home-manager = {
             useGlobalPkgs = true;
@@ -73,7 +65,6 @@
             ];
           };
         }
-        inputs.nix-homebrew.darwinModules.nix-homebrew
       ];
       specialArgs = { inherit inputs; };
     };
